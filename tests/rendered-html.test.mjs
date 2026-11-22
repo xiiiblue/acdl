@@ -10,7 +10,7 @@ async function readRoute(path = "index.html") {
 
 test("renders the public ACDL landing page", async () => {
   const html = await readRoute();
-  assert.match(html, /<h1[^>]*>Agent协同研发体系<\/h1>/);
+  assert.match(html, /<h1[^>]*>和AI助手一起做研发<\/h1>/);
   assert.match(html, /<span>Agent协同研发体系<\/span>/);
   assert.doesNotMatch(html, /# Agent协同研发体系/);
   assert.match(html, /从认识体系，到形成正式版本/);
@@ -35,8 +35,8 @@ test("renders the public ACDL landing page", async () => {
 
 test("renders a complete handbook chapter", async () => {
   const html = await readRoute("chapters/01/index.html");
-  assert.match(html, /ACDL是什么/);
-  assert.match(html, /Agent进入仓库后从哪里开始/);
+  assert.match(html, /员工换组以后还能打开原来的工具/);
+  assert.match(html, /按问题找当前依据/);
   assert.match(html, /<span>Agent协同研发体系<\/span>/);
   assert.doesNotMatch(html, /# Agent协同研发体系/);
   assert.match(html, /class="version-badge">V1\.2\.0<\/span>/);

@@ -6,7 +6,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.bluexiii.com/acdl/"),
   title: { default: "Agent协同研发体系", template: "%s｜ACDL" },
-  description: "蜂巢项目形成的Agent Collaborative Development Lifecycle公开教程。",
+  description: "从一个真实问题出发，学会和AI编程助手一起决定改什么、怎样检查、何时交付。",
   icons: { icon: "/acdl/favicon.svg" },
   openGraph: {
     title: "Agent协同研发体系",
