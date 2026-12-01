@@ -24,7 +24,7 @@ npm run dev
 
 本仓库acdl的网站实现与经授权分发的手册内容采用[Apache-2.0](LICENSE)，来源和分发声明见[NOTICE](NOTICE)。独立项目[hive-acdl](https://github.com/xiiiblue/hive-acdl)同样采用Apache-2.0，提供通用规范、模板和可运行示例，官网页脚保留项目与网站许可入口。第三方组件和引用材料保留各自许可与声明；许可不覆盖私有HiveOS未分发材料或真实业务访问权。
 
-本次手册核对日期为2026-12-01，取材自HiveOS提交`75ebe9db547ca445801a96bd5524ffa7eff3a3ab`的研发流程手册，并同步对齐重构后的五项通用ACDL规范（STD-001至STD-005）。
+本次手册核对日期为2026-12-01，取材自HiveOS提交`559058fb6781dbe25fb9dc7acf26350c07d7d4bd`的研发流程手册，并同步对齐重构后的五项通用ACDL规范（STD-001至STD-005）及可读性速览增强。
 
 ## 发布方式
 
