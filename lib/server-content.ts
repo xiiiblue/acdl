@@ -2,6 +2,7 @@ import "server-only";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chapters } from "./content";
+import { headingId, type SearchEntry } from "./search";
 
 const contentDirectory = join(process.cwd(), "content");
 
@@ -23,7 +24,7 @@ export function normalizeMarkdown(source: string) {
 
 export function getMarkdownHeadings(markdown: string) {
   let fence: { marker: string; length: number } | undefined;
-  return markdown.split("\n").flatMap((line) => {
+  return markdown.split("\n").flatMap((line, index) => {
     const delimiter = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
     if (fence) {
       if (delimiter && delimiter[1][0] === fence.marker && delimiter[1].length >= fence.length && !delimiter[2].trim()) fence = undefined;
@@ -34,14 +35,21 @@ export function getMarkdownHeadings(markdown: string) {
       return [];
     }
     const heading = line.match(/^ {0,3}(#{2,3})\s+(.+)$/);
-    return heading ? [{ level: heading[1].length, title: heading[2] }] : [];
+    return heading ? [{ level: heading[1].length, title: heading[2].replace(/[`*_]/g, ""), index }] : [];
   });
 }
 
-export function getSearchIndex() {
-  return chapters.map((chapter) => {
+export function getSearchIndex(): SearchEntry[] {
+  return chapters.map(chapter => {
     const markdown = readChapter(chapter.file);
-    const headings = getMarkdownHeadings(markdown).map(({ title }) => title.replace(/[`*_]/g, ""));
-    return { id: chapter.id, label: chapter.label, title: chapter.title, summary: chapter.summary, headings };
+    const lines = markdown.split("\n");
+    const headings = [{ title: "", index: 0 }, ...getMarkdownHeadings(markdown)];
+    const sections = headings.map(({ title, index }, i) => {
+      const body = lines.slice(index + 1, headings[i + 1]?.index).join(" ")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/[`*|]/g, " ").replace(/\s+/g, " ").trim();
+      return { id: headingId(title), heading: title, body };
+    });
+    return { chapter: chapter.id, sections };
   });
 }

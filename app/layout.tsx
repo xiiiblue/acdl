@@ -5,17 +5,17 @@ import { SiteFooter } from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.bluexiii.com/acdl/"),
-  title: { default: "Agent协同研发体系", template: "%s｜ACDL" },
-  description: "从一个真实问题出发，学会和AI编程助手一起决定改什么、怎样检查、何时交付。",
+  title: { default: "ACDL｜Agent协同研发体系", template: "%s｜ACDL" },
+  description: "和Agent一起，从需求到交付。用12章手册和3篇附录学会分工、验证和交接。",
   icons: { icon: "/acdl/favicon.svg" },
   openGraph: {
-    title: "Agent协同研发体系",
+    title: "ACDL｜Agent协同研发体系",
     description: "从需求、设计、并行开发到验证和正式版本，系统理解ACDL。",
     images: ["https://www.bluexiii.com/acdl/og.png"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Agent协同研发体系",
+    title: "ACDL｜Agent协同研发体系",
     description: "从需求、设计、并行开发到验证和正式版本，系统理解ACDL。",
     images: ["https://www.bluexiii.com/acdl/og.png"],
   },

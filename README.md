@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-访问终端输出的本地地址。运行`npm test`会静态导出完整站点，并检查首页、全部章节、元数据和GitHub Pages支持文件。
+打开终端输出地址下的`/acdl/`。运行`npm test`会静态导出完整站点，并检查首页、全部章节、元数据和GitHub Pages支持文件。
 
 ## 内容结构
 
@@ -24,7 +24,7 @@ npm run dev
 
 本仓库acdl的网站实现与经授权分发的手册内容采用[Apache-2.0](LICENSE)，来源和分发声明见[NOTICE](NOTICE)。独立项目[hive-acdl](https://github.com/xiiiblue/hive-acdl)同样采用Apache-2.0，提供通用规范、模板和可运行示例，官网页脚保留项目与网站许可入口。第三方组件和引用材料保留各自许可与声明；许可不覆盖私有HiveOS未分发材料或真实业务访问权。
 
-本次手册核对日期为2026-12-01，取材自HiveOS提交`559058fb6781dbe25fb9dc7acf26350c07d7d4bd`的研发流程手册，并同步对齐重构后的五项通用ACDL规范（STD-001至STD-005）及可读性速览增强。
+公开手册上次核对日期为2026-12-01，取材自HiveOS提交`559058fb6781dbe25fb9dc7acf26350c07d7d4bd`的研发流程手册，并同步对齐重构后的五项通用ACDL规范（STD-001至STD-005）及可读性速览增强。
 
 ## 发布方式
 
@@ -32,8 +32,12 @@ npm run dev
 
 ## 视觉与阅读体验
 
-2026-10-16参照蜂巢网站统一视觉：冷白背景、钴蓝强调、海军蓝概念图，使用系统字体，不加载外部字体。首页保留四阶段目录锚点，以分组目录展示12章正文和3篇附录；原有手册正文、章节地址和V1.2.0版本标识保持不变。
+首页提供两种读法。刚接触ACDL的读者可以从第1章开始，或直接看第4章的“收藏会话”案例。手头有任务的读者可以按研发阶段查目录，也可以在“按任务查阅”中打开问题，跳到对应小节。12章正文、3篇附录、手册版本V1.2.0和旧章节地址保持不变。
 
-首页、正文和404页共用`components/SiteHeader.tsx`及`components/SiteFooter.tsx`。阅读页在桌面提供章节导航、正文与本章目录，手机通过“章节目录”按钮展开导航。统一颜色、间距、代码、表格和打印样式在`app/globals.css`中维护，不依赖蜂巢网站的运行环境或源码。
+- `lib/content.ts`保存章节标题、摘要和原文件名。修改摘要时保留文件名。`lib/guide.ts`定义阅读路线、目录分组和任务问答，内容取自已公开手册。
+- `components/SiteHeader.tsx`和`components/SiteFooter.tsx`用于全站导航。宽屏阅读页左右分别显示章节导航和本章目录，窄屏折叠到正文上方。配色、断点和打印规则在`app/globals.css`中。
+- `app/search.json/route.ts`在构建时从公开手册生成全文索引。首次打开搜索时浏览器加载`/acdl/search.json`，关键词在本机匹配。按⌘K或Ctrl+K打开搜索，方向键选中结果，回车打开，Esc关闭。
+- 浏览器在本机保存上次打开的章节编号和明暗主题。禁止本地存储时仍可阅读、搜索和切换主题。
+- 网站标志和界面图标采用Phosphor Icons，许可见[NOTICE](NOTICE)。封面和阅读路线插图由ImageGen生成，分别保存在`public/hand-off.webp`和`public/stages.webp`。分享预览图为[og.png](public/og.png)。
 
-`npm run lint`检查代码规范；`npm test`构建静态站点并执行7组测试，覆盖页面结构、全部章节、本地链接、目录锚点、元数据和Pages支持文件。设计说明与浏览器复核见[设计QA报告](design-qa.md)。
+运行`npm run lint`和`npm test`检查代码和静态导出。测试覆盖首页、404页、15篇正文、站内链接、任务问答、全文索引、元数据和Pages支持文件。浏览器检查见[设计QA报告](design-qa.md)。

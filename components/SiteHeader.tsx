@@ -1,15 +1,30 @@
 import Link from "next/link";
-import { HeaderActions } from "@/components/HeaderActions";
+import { GithubLogo, Stack } from "@phosphor-icons/react/dist/ssr";
+import { HeaderActions } from "./HeaderActions";
+import { ThemeToggle } from "./ThemeToggle";
+import { SiteSearch } from "./SiteSearch";
+
+export function Brand() {
+  return (
+    <Link className="brand" href="/" aria-label="ACDL · Agent协同研发体系首页">
+      <Stack size={36} weight="fill" aria-hidden="true" />ACDL
+    </Link>
+  );
+}
 
 export function SiteHeader({ reader = false }: { reader?: boolean }) {
   return (
-    <header className={reader ? "reader-header" : "site-header"}>
-      <div className="site-header-inner">
-        <Link className="brand" href="/" aria-label="ACDL·Agent协同研发体系首页">
-          <span className="brand-mark">ACDL</span>
-          <span>Agent协同研发体系</span>
-        </Link>
-        <HeaderActions directoryHref={reader ? "/#chapters" : "#chapters"} />
+    <header className="site-header">
+      <div className="site-container header-inner">
+        <Brand />
+        <HeaderActions reader={reader} />
+        <div className="header-tools">
+          <SiteSearch />
+          <a className="icon-button github" href="https://github.com/xiiiblue/hive-acdl" target="_blank" rel="noopener noreferrer" aria-label="在GitHub查看ACDL项目" title="GitHub">
+            <GithubLogo size={22} weight="fill" />
+          </a>
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   );

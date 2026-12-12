@@ -10,16 +10,19 @@ async function readRoute(path = "index.html") {
 
 test("renders the public ACDL landing page", async () => {
   const html = await readRoute();
-  assert.match(html, /<h1[^>]*>和AI助手一起做研发<\/h1>/);
+  assert.match(html.replace(/<[^>]*>/g, ""), /和Agent一起，从需求到交付。/);
+  assert.match(html, /<a[^>]*href="\/acdl\/chapters\/01\/"[^>]*>开始阅读/);
+  assert.match(html, /<a[^>]*href="\/acdl\/chapters\/04\/"[^>]*>.*?看完整案例/);
   assert.match(html, /<span>Agent协同研发体系<\/span>/);
   assert.doesNotMatch(html, /# Agent协同研发体系/);
-  assert.match(html, /从认识体系，到形成正式版本/);
-  assert.match(html, /研发全生命周期/);
-  assert.match(html, /<a(?=[^>]*class="directory-link")(?=[^>]*href="#chapters")[^>]*>目录<\/a>/);
+  assert.match(html, /12章正文 · 3篇附录/);
+  assert.match(html, /阅读路线/);
+  assert.match(html, /<a(?=[^>]*href="#chapters")[^>]*>手册目录<\/a>/);
   assert.match(html, /class="version-badge">V1\.2\.0<\/span>/);
   assert.doesNotMatch(html, /class="blog-link"/);
-  for (const [stage, chapter] of [["认知", "01"], ["设计", "05"], ["实施", "08"], ["验证", "10"]]) {
-    assert.match(html, new RegExp(`<a(?=[^>]*class="lifecycle-stage")(?=[^>]*href="#chapter-${chapter}")(?=[^>]*aria-label="定位到目录中的第${chapter}章，${stage}阶段)[^>]*>`));
+  for (const [stage, chapter] of [["认识ACDL", "01"], ["需求与设计", "05"], ["协同开发", "08"], ["验证与交付", "10"]]) {
+    const anchor = html.match(new RegExp(`<a(?=[^>]*class="stage")(?=[^>]*href="#chapter-${chapter}")[^>]*>(.*?)</a>`));
+    assert.ok(anchor?.[1].includes(stage), stage);
     assert.match(html, new RegExp(`<a(?=[^>]*class="chapter-row")(?=[^>]*id="chapter-${chapter}")[^>]*>`));
   }
   assert.doesNotMatch(html, /codex-preview/);
@@ -40,7 +43,7 @@ test("renders a complete handbook chapter", async () => {
   assert.match(html, /<span>Agent协同研发体系<\/span>/);
   assert.doesNotMatch(html, /# Agent协同研发体系/);
   assert.match(html, /class="version-badge">V1\.2\.0<\/span>/);
-  assert.match(html, /<a(?=[^>]*class="directory-link")(?=[^>]*href="\/acdl\/#chapters")[^>]*>目录<\/a>/);
+  assert.match(html, /<a(?=[^>]*href="\/acdl\/#chapters")[^>]*>手册目录<\/a>/);
   assert.doesNotMatch(html, /class="blog-link"/);
   assert.match(html, /property="og:title" content="认识ACDL｜ACDL"/);
   assert.match(html, /name="twitter:title" content="认识ACDL｜ACDL"/);
@@ -97,5 +100,45 @@ test("首页、404与全部章节的本地链接及目录锚点可以解析", as
         assert.ok(targetHtml.includes(`id="${decodeURIComponent(url.hash.slice(1))}"`), `${route} → ${href}`);
       }
     }
+  }
+});
+
+test("首页按任务查阅的四个例子分别指向手册中的具体小节", async () => {
+  const html = await readRoute();
+  const tasks = [...html.matchAll(/<details[^>]*>.*?<summary>(.*?)<\/summary>.*?href="\/acdl\/chapters\/(\d+)\/#([^"]+)".*?<\/details>/g)];
+  assert.deepEqual(tasks.map(match => match[2]), ["02", "05", "08", "04"]);
+  for (const [, question, chapter, heading] of tasks) {
+    assert.ok(question.includes("？"));
+    assert.ok((await readRoute(`chapters/${chapter}/index.html`)).includes(`id="${decodeURIComponent(heading)}"`));
+  }
+});
+
+test("全文索引覆盖15篇，每个搜索结果都能定位，代码围栏里的示例标题不参与导航", async () => {
+  const index = JSON.parse(await readRoute("search.json"));
+  assert.deepEqual(index.map(entry => entry.chapter), Array.from({ length: 15 }, (_, i) => String(i + 1).padStart(2, "0")));
+  assert.ok(index[0].sections.some(section => section.id === "第一次接手蜂巢" && section.body.includes("员工换组")));
+  assert.ok(!index[7].sections.some(section => section.id === "协作状态"));
+  for (const { chapter, sections } of index) {
+    const html = await readRoute(`chapters/${chapter}/index.html`);
+    const ids = sections.slice(1).map(section => section.id);
+    assert.ok(ids.length > 0);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const id of ids) assert.ok(html.includes(`id="${id}"`), `${chapter} → ${id}`);
+    assert.match(html, /aria-current="page"/);
+    assert.match(html, /aria-controls="reader-toc"/);
+    assert.match(html, /aria-controls="reader-chapters"/);
+  }
+});
+
+test("所有页面均有搜索和主题切换，封面、图标和分享图随站点导出", async () => {
+  const index = JSON.parse(await readRoute("search.json"));
+  for (const path of ["index.html", "404.html", ...index.map(item => `chapters/${item.chapter}/index.html`)]) {
+    const html = await readRoute(path);
+    assert.match(html, /id="search-toggle"/);
+    assert.match(html, /<dialog aria-label="搜索手册"/);
+    assert.match(html, /aria-label="切换明暗主题"/);
+  }
+  for (const file of ["hand-off.webp", "stages.webp", "favicon.svg", "og.png"]) {
+    await access(fileURLToPath(new URL(`../out/${file}`, import.meta.url)));
   }
 });
