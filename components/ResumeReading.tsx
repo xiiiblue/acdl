@@ -7,7 +7,11 @@ import { findChapter } from "@/lib/content";
 
 function subscribe(update: () => void) {
   window.addEventListener("storage", update);
-  return () => window.removeEventListener("storage", update);
+  window.addEventListener("pageshow", update);
+  return () => {
+    window.removeEventListener("storage", update);
+    window.removeEventListener("pageshow", update);
+  };
 }
 
 function lastChapter() {
@@ -21,7 +25,10 @@ function lastChapter() {
 export function ResumeReading() {
   const last = useSyncExternalStore(subscribe, lastChapter, () => null);
   const chapter = last && findChapter(last);
-  return chapter ? (
-    <Link href={`/chapters/${chapter.id}`}>继续阅读 · {chapter.title}<ArrowRight size={16} /></Link>
-  ) : <span>12章正文 · 3篇附录</span>;
+  const resume = chapter && chapter.id !== "04" && chapter.id !== "01" ? chapter : null;
+  return (
+    <Link className="primary" href={`/chapters/${resume?.id ?? "01"}`} title={resume?.title}>
+      {resume ? `续读${resume.label}` : "开始阅读"}<ArrowRight size={19} weight="bold" />
+    </Link>
+  );
 }

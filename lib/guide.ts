@@ -1,11 +1,11 @@
 import { chapters } from "./content";
 
 const stages = [
-  { id: "01", title: "认识ACDL", detail: "从一个想法到完整案例", start: "01", end: "04" },
-  { id: "02", title: "需求与设计", detail: "定目标，拆解开发任务", start: "05", end: "07" },
-  { id: "03", title: "协同开发", detail: "分工、合并与交接", start: "08", end: "09" },
-  { id: "04", title: "验证与交付", detail: "试用、评审与版本验收", start: "10", end: "12" },
-  { id: "A", title: "附录速查", detail: "术语、命令与验证追踪", start: "13", end: "15" },
+  { id: "01", title: "入门指南", start: "01", end: "04" },
+  { id: "02", title: "需求与设计", start: "05", end: "07" },
+  { id: "03", title: "协同开发", start: "08", end: "09" },
+  { id: "04", title: "验证与交付", start: "10", end: "12" },
+  { id: "A", title: "附录速查", start: "13", end: "15" },
 ];
 
 export const groups = stages.map(stage => ({

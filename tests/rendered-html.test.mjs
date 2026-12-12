@@ -10,7 +10,7 @@ async function readRoute(path = "index.html") {
 
 test("renders the public ACDL landing page", async () => {
   const html = await readRoute();
-  assert.match(html.replace(/<[^>]*>/g, ""), /和Agent一起，从需求到交付。/);
+  assert.match(html.replace(/<[^>]*>/g, ""), /和Agent一起从需求到交付/);
   assert.match(html, /<a[^>]*href="\/acdl\/chapters\/01\/"[^>]*>开始阅读/);
   assert.match(html, /<a[^>]*href="\/acdl\/chapters\/04\/"[^>]*>.*?看完整案例/);
   assert.match(html, /<span>Agent协同研发体系<\/span>/);
@@ -20,7 +20,7 @@ test("renders the public ACDL landing page", async () => {
   assert.match(html, /<a(?=[^>]*href="#chapters")[^>]*>手册目录<\/a>/);
   assert.match(html, /class="version-badge">V1\.2\.0<\/span>/);
   assert.doesNotMatch(html, /class="blog-link"/);
-  for (const [stage, chapter] of [["认识ACDL", "01"], ["需求与设计", "05"], ["协同开发", "08"], ["验证与交付", "10"]]) {
+  for (const [stage, chapter] of [["入门指南", "01"], ["需求与设计", "05"], ["协同开发", "08"], ["验证与交付", "10"]]) {
     const anchor = html.match(new RegExp(`<a(?=[^>]*class="stage")(?=[^>]*href="#chapter-${chapter}")[^>]*>(.*?)</a>`));
     assert.ok(anchor?.[1].includes(stage), stage);
     assert.match(html, new RegExp(`<a(?=[^>]*class="chapter-row")(?=[^>]*id="chapter-${chapter}")[^>]*>`));
@@ -138,7 +138,29 @@ test("所有页面均有搜索和主题切换，封面、图标和分享图随�
     assert.match(html, /<dialog aria-label="搜索手册"/);
     assert.match(html, /aria-label="切换明暗主题"/);
   }
-  for (const file of ["hand-off.webp", "stages.webp", "favicon.svg", "og.png"]) {
+  for (const file of ["loop.webp", "favicon.svg", "og.png"]) {
     await access(fileURLToPath(new URL(`../out/${file}`, import.meta.url)));
   }
+});
+
+test("阅读路线提供四个阶段和全部章节，保留所有章节的旧锚点", async () => {
+  const html = await readRoute();
+  assert.match(html, /<button[^>]*aria-controls="handbook-list"[^>]*>.*?全部章节/);
+  const sets = [...html.matchAll(/<section id="stage-(\d+)" class="chapter-set( inactive)?">(.*?)<\/section>/g)];
+  assert.deepEqual(sets.map(([, id, inactive]) => [id, !inactive]), [["01", true], ["02", false], ["03", false], ["04", false]]);
+  assert.deepEqual(sets.map(([, , , body]) => [...body.matchAll(/id="chapter-(\d+)"/g)].map(match => match[1])),
+    [["01", "02", "03", "04"], ["05", "06", "07"], ["08", "09"], ["10", "11", "12"]]);
+  assert.equal((html.match(/class="stage-icon"/g) ?? []).length, 4);
+  assert.match(html, /id="appendix".*?id="chapter-13".*?id="chapter-14".*?id="chapter-15"/);
+});
+
+test("主图保留WebP透明通道，阅读路线不再使用白底插图", async () => {
+  const html = await readRoute();
+  const image = await readFile(fileURLToPath(new URL("../out/loop.webp", import.meta.url)));
+  assert.match(html, /<img[^>]*src="\/acdl\/loop\.webp"/);
+  assert.equal(image.toString("ascii", 8, 16), "WEBPVP8X");
+  assert.ok(image[20] & 0x10, "WebP需要保留Alpha通道");
+  assert.doesNotMatch(html, /hand-off\.webp|stages\.webp/);
+  const nav = html.match(/<nav class="stages".*?<\/nav>/)?.[0];
+  assert.ok(nav && !nav.includes("<img"));
 });

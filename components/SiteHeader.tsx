@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { GithubLogo, Stack } from "@phosphor-icons/react/dist/ssr";
+import { GithubLogo, Infinity as InfinityMark } from "@phosphor-icons/react/dist/ssr";
 import { HeaderActions } from "./HeaderActions";
 import { ThemeToggle } from "./ThemeToggle";
 import { SiteSearch } from "./SiteSearch";
@@ -7,7 +7,7 @@ import { SiteSearch } from "./SiteSearch";
 export function Brand() {
   return (
     <Link className="brand" href="/" aria-label="ACDL · Agent协同研发体系首页">
-      <Stack size={36} weight="fill" aria-hidden="true" />ACDL
+      <InfinityMark size={42} weight="bold" aria-hidden="true" />ACDL
     </Link>
   );
 }
