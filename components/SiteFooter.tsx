@@ -29,6 +29,12 @@ export function SiteFooter() {
           <a href="https://github.com/xiiiblue/hive-acdl/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">项目许可 · Apache-2.0</a>
           <a href="https://github.com/xiiiblue/acdl/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">网站许可 · Apache-2.0</a>
         </nav>
+        <nav aria-label="相关项目">
+          <strong>相关项目</strong>
+          <a href="https://www.bluexiii.com/hive/">蜂巢<ArrowUpRight size={13} /></a>
+          <a href="https://www.bluexiii.com/flow/">HiveFlow<ArrowUpRight size={13} /></a>
+          <a href="https://www.bluexiii.com/fde/">HiveFDE<ArrowUpRight size={13} /></a>
+        </nav>
       </div>
       <div className="site-container footer-bottom">
         <span>Agent Collaborative Development Lifecycle</span>

@@ -283,7 +283,7 @@ h2 { font-size:29px; font-weight:650; line-height:1.4; letter-spacing:-.035em; }
 
 /* 页脚与空页 */
 .site-footer { background:var(--shade); border-top:1px solid var(--line); color:var(--muted); }
-.footer-top { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:25px; padding-block:55px; font-size:14px; }
+.footer-top { display:grid; grid-template-columns:1.7fr 1fr 1fr 1.15fr 1fr; gap:25px; padding-block:55px; font-size:14px; }
 .footer-top p { margin:14px 0 10px; }
 .version-badge { font:12px var(--mono); }
 .footer-top nav { display:grid; align-content:start; justify-items:start; gap:9px; }
@@ -314,7 +314,7 @@ h2 { font-size:29px; font-weight:650; line-height:1.4; letter-spacing:-.035em; }
   .stage strong { font-size:16px; }
   .stages { gap:10px; }
   .primary,.secondary { padding-inline:19px; gap:10px; min-height:46px; font-size:15px; }
-  .footer-top { grid-template-columns:1.8fr 1fr 1fr 1.3fr; }
+  .footer-top { grid-template-columns:1.6fr 1fr 1fr 1.2fr 1fr; }
   html:has(.reader-layout) { scroll-padding-top:calc(var(--header) + 70px); }
   .reader-layout { display:block; max-width:740px; }
   .chapter-navigation {
@@ -345,7 +345,7 @@ h2 { font-size:29px; font-weight:650; line-height:1.4; letter-spacing:-.035em; }
   .primary,.secondary { padding-inline:16px; }
   .intro { font-size:14px; }
   .chapter-copy { grid-template-columns:160px 1fr; }
-  .footer-top { grid-template-columns:1fr 1fr 1.4fr; }
+  .footer-top { grid-template-columns:1fr 1fr 1.25fr 1fr; }
   .footer-top>div { grid-column:1/-1; }
 }
 @media (max-width:720px) {
@@ -406,7 +406,6 @@ h2 { font-size:29px; font-weight:650; line-height:1.4; letter-spacing:-.035em; }
   .tasks summary { font-size:16px; }
   .tasks details p { font-size:15px; }
   .footer-top { padding-block:34px; font-size:13px; gap:26px 15px; grid-template-columns:1fr 1fr; }
-  .footer-top nav:last-child { grid-column:1/-1; }
   .footer-bottom { flex-direction:column; }
   .site-counter { margin:0; }
   .site-counter:not(:has(strong:not(:empty))) { display:none; }
