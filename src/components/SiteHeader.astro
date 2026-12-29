@@ -1,0 +1,93 @@
+---
+import Menu from '@tabler/icons/outline/menu-2.svg';
+import Close from '@tabler/icons/outline/x.svg';
+import Github from '@tabler/icons/filled/brand-github.svg';
+import Moon from '@tabler/icons/outline/moon.svg';
+import Sun from '@tabler/icons/outline/sun.svg';
+import Brand from './Brand.astro';
+import SiteSearch from './SiteSearch.astro';
+
+interface Props {
+  reader?: boolean;
+}
+
+const { reader = false } = Astro.props;
+const prefix = reader ? '/acdl/' : '';
+---
+<header class="site-header">
+  <div class="site-container header-inner">
+    <Brand />
+    <nav class="header-nav" aria-label="主导航">
+      <button type="button" class="icon-button menu-toggle" aria-label="展开导航" aria-controls="menu-links" aria-expanded="false">
+        <Menu class="menu-icon-open" width={23} height={23} aria-hidden="true" />
+        <Close class="menu-icon-close" width={22} height={22} aria-hidden="true" />
+      </button>
+      <div id="menu-links">
+        <a href={`${prefix}#chapters`}>手册目录</a>
+        <a href={`${prefix}#tasks`}>按任务查阅</a>
+        <a href={`${prefix}#appendix`}>附录速查</a>
+        <a href="https://github.com/xiiiblue/hive-acdl" target="_blank" rel="noopener noreferrer" class="mobile-repo">GitHub</a>
+      </div>
+    </nav>
+    <div class="header-tools">
+      <SiteSearch />
+      <a class="icon-button github" href="https://github.com/xiiiblue/hive-acdl" target="_blank" rel="noopener noreferrer" aria-label="在GitHub查看ACDL项目" title="GitHub">
+        <Github width={22} height={22} aria-hidden="true" />
+      </a>
+      <button class="icon-button theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗主题">
+        <Moon class="theme-icon-light" width={20} height={20} aria-hidden="true" />
+        <Sun class="theme-icon-dark" width={20} height={20} aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+</header>
+
+<script>
+  const nav = document.querySelector<HTMLElement>('.header-nav');
+  const toggle = nav?.querySelector<HTMLButtonElement>('.menu-toggle');
+  const links = nav?.querySelector<HTMLElement>('#menu-links');
+
+  function setMenuOpen(open: boolean) {
+    if (!toggle || !links) return;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? '收起导航' : '展开导航');
+    links.classList.toggle('is-open', open);
+  }
+
+  toggle?.addEventListener('click', () => {
+    setMenuOpen(toggle.getAttribute('aria-expanded') !== 'true');
+  });
+
+  links?.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('a')) setMenuOpen(false);
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (toggle?.getAttribute('aria-expanded') === 'true' && nav && !nav.contains(event.target as Node)) {
+      setMenuOpen(false);
+    }
+  });
+
+  document.addEventListener('focusin', (event) => {
+    if (toggle?.getAttribute('aria-expanded') === 'true' && nav && !nav.contains(event.target as Node)) {
+      setMenuOpen(false);
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && toggle?.getAttribute('aria-expanded') === 'true') {
+      setMenuOpen(false);
+      toggle.focus();
+    }
+  });
+
+  document.querySelector<HTMLButtonElement>('.theme-toggle')?.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem('acdl-theme', next);
+    } catch {
+      /* 浏览器关闭了本地存储。 */
+    }
+  });
+</script>

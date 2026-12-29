@@ -1,0 +1,210 @@
+---
+import Search from '@tabler/icons/outline/search.svg';
+import Close from '@tabler/icons/outline/x.svg';
+import ArrowRight from '@tabler/icons/outline/arrow-right.svg';
+---
+<button type="button" id="search-toggle" aria-label="搜索手册" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">
+  <Search width={18} height={18} aria-hidden="true" /><span>搜索手册</span><kbd id="search-shortcut">⌘ K</kbd>
+</button>
+<dialog aria-label="搜索手册" class="search-panel" id="search-dialog">
+  <div class="search-inner">
+    <div class="search-field">
+      <Search width={22} height={22} aria-hidden="true" />
+      <input type="search" id="search-input" aria-label="搜索章节和正文" placeholder="搜索章节、术语或正文…" autocomplete="off" />
+      <button type="button" class="icon-button" id="search-close" aria-label="关闭搜索">
+        <Close width={20} height={20} aria-hidden="true" />
+      </button>
+    </div>
+    <div class="results" id="search-results">
+      <p role="status">推荐阅读</p>
+    </div>
+  </div>
+</dialog>
+<template id="search-arrow-tpl"><ArrowRight width={16} height={16} aria-hidden="true" /></template>
+
+<script>
+  import { chapters } from '../data/chapters.mjs';
+
+  type Section = { id: string; heading: string; body: string };
+  type SearchEntry = { chapter: string; sections: Section[] };
+
+  const trigger = document.getElementById('search-toggle') as HTMLButtonElement | null;
+  const dialog = document.getElementById('search-dialog') as HTMLDialogElement | null;
+  const input = document.getElementById('search-input') as HTMLInputElement | null;
+  const closeBtn = document.getElementById('search-close') as HTMLButtonElement | null;
+  const resultsEl = document.getElementById('search-results') as HTMLElement | null;
+  const shortcutEl = document.getElementById('search-shortcut');
+  const arrowTpl = document.getElementById('search-arrow-tpl') as HTMLTemplateElement | null;
+
+  if (shortcutEl && !/Mac|iPad|iPhone/.test(navigator.platform)) {
+    shortcutEl.textContent = 'Ctrl K';
+  }
+
+  let entries: SearchEntry[] = [];
+  let status: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
+
+  function findMatches(query: string) {
+    const term = query.trim().toLowerCase();
+    return chapters.flatMap((chapter) => {
+      const { id, title, label, summary } = chapter;
+      const href = `/acdl/chapters/${id}/`;
+      if (!term) {
+        return ['01', '04', '08', '12', '13'].includes(id) ? [{ title, label, href, detail: summary }] : [];
+      }
+      if ([id, title, label, summary].some((value) => value.toLowerCase().includes(term))) {
+        return [{ title, label, href, detail: summary }];
+      }
+      const sections = entries.find((entry) => entry.chapter === id)?.sections ?? [];
+      const section =
+        sections.find((item) => item.heading.toLowerCase().includes(term)) ??
+        sections.find((item) => item.body.toLowerCase().includes(term));
+      if (!section) return [];
+      const index = section.body.toLowerCase().indexOf(term);
+      const start = Math.max(0, index - 18);
+      const snippet =
+        (start ? '…' : '') +
+        section.body.slice(start, start + 56) +
+        (section.body.length > start + 56 ? '…' : '');
+      return [
+        {
+          title,
+          label,
+          href: section.id ? `${href}#${section.id}` : href,
+          detail: section.heading.toLowerCase().includes(term) ? section.heading : snippet,
+        },
+      ];
+    });
+  }
+
+  function appendHighlighted(parent: HTMLElement, text: string, query: string) {
+    const term = query.trim().toLowerCase();
+    const index = text.toLowerCase().indexOf(term);
+    if (!term || index < 0) {
+      parent.textContent = text;
+      return;
+    }
+    const end = index + term.length;
+    if (index > 0) parent.append(document.createTextNode(text.slice(0, index)));
+    const mark = document.createElement('mark');
+    mark.textContent = text.slice(index, end);
+    parent.append(mark);
+    if (end < text.length) parent.append(document.createTextNode(text.slice(end)));
+  }
+
+  function renderResults() {
+    if (!resultsEl || !input) return;
+    const query = input.value;
+    const items = findMatches(query);
+    resultsEl.replaceChildren();
+
+    if (status === 'failed') {
+      const warn = document.createElement('p');
+      warn.append(document.createTextNode('全文索引加载失败，仍可查章节。'));
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = '重试';
+      retry.addEventListener('click', () => {
+        status = 'idle';
+        void loadIndex();
+      });
+      warn.append(retry);
+      resultsEl.append(warn);
+    }
+
+    const statusLine = document.createElement('p');
+    statusLine.setAttribute('role', 'status');
+    statusLine.textContent = !query.trim()
+      ? '推荐阅读'
+      : status === 'loading'
+        ? '正在搜索…'
+        : items.length
+          ? `找到${items.length}篇`
+          : '没有找到匹配内容，试试更短的关键词。';
+    resultsEl.append(statusLine);
+
+    for (const item of items) {
+      const a = document.createElement('a');
+      a.href = item.href;
+      a.addEventListener('click', () => dialog?.close());
+      a.addEventListener('keydown', handleKey);
+
+      const box = document.createElement('div');
+      const span = document.createElement('span');
+      span.textContent = item.label;
+      const strong = document.createElement('strong');
+      appendHighlighted(strong, item.title, query);
+      const p = document.createElement('p');
+      appendHighlighted(p, item.detail, query);
+      box.append(span, strong, p);
+      a.append(box);
+
+      if (arrowTpl) {
+        a.append(arrowTpl.content.cloneNode(true));
+      }
+      resultsEl.append(a);
+    }
+  }
+
+  async function loadIndex() {
+    if (status === 'loading' || status === 'ready') return;
+    status = 'loading';
+    renderResults();
+    try {
+      const response = await fetch('/acdl/search.json');
+      if (!response.ok) throw new Error();
+      entries = await response.json();
+      status = 'ready';
+    } catch {
+      status = 'failed';
+    }
+    renderResults();
+  }
+
+  function show() {
+    if (!dialog || !input || !resultsEl) return;
+    input.value = '';
+    renderResults();
+    resultsEl.scrollTo(0, 0);
+    dialog.showModal();
+    input.focus();
+    void loadIndex();
+  }
+
+  function handleKey(event: KeyboardEvent) {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      dialog?.close();
+      return;
+    }
+    const links = Array.from(dialog?.querySelectorAll<HTMLAnchorElement>('a') ?? []);
+    if (event.key === 'Enter' && event.target === input) {
+      links[0]?.click();
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const current = links.findIndex((link) => link === event.target);
+      const next = event.key === 'ArrowDown' ? current + 1 : current === -1 ? links.length - 1 : current - 1;
+      (links[next] ?? input)?.focus();
+    }
+  }
+
+  trigger?.addEventListener('click', show);
+  closeBtn?.addEventListener('click', () => dialog?.close());
+  input?.addEventListener('input', () => {
+    renderResults();
+    resultsEl?.scrollTo(0, 0);
+  });
+  input?.addEventListener('keydown', handleKey);
+  dialog?.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      if (dialog?.open) dialog.close();
+      else show();
+    }
+  });
+</script>

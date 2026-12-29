@@ -1,46 +1,35 @@
-name: 部署GitHub Pages
-
+name: Build and deploy ACDL site
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
   pages: write
   id-token: write
-
 concurrency:
   group: pages
   cancel-in-progress: false
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: 检出代码
-        uses: actions/checkout@v7
-      - name: 配置Node.js
-        uses: actions/setup-node@v7
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
-      - name: 安装依赖
-        run: npm ci
-      - name: 构建并验证
-        run: npm test
-      - name: 上传静态站点
-        uses: actions/upload-pages-artifact@v5
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - uses: actions/upload-pages-artifact@v5
         with:
-          path: out
-
+          path: dist
   deploy:
+    needs: build
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
     steps:
-      - name: 部署站点
-        id: deployment
+      - id: deployment
         uses: actions/deploy-pages@v5

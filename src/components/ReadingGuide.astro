@@ -1,0 +1,142 @@
+---
+import Compass from '@tabler/icons/outline/compass.svg';
+import VectorBezier from '@tabler/icons/outline/vector-bezier-2.svg';
+import Code from '@tabler/icons/outline/code.svg';
+import RosetteCheck from '@tabler/icons/outline/rosette-discount-check.svg';
+import ChevronRight from '@tabler/icons/outline/chevron-right.svg';
+import List from '@tabler/icons/outline/list.svg';
+import LayoutRows from '@tabler/icons/outline/layout-rows.svg';
+import { appendix, stages } from '../data/chapters.mjs';
+
+const stageIcons = [Compass, VectorBezier, Code, RosetteCheck];
+---
+<section id="chapters" class="reading-guide" aria-labelledby="guide-title">
+  <div class="section-title">
+    <h2 id="guide-title">阅读路线</h2>
+    <button type="button" class="show-all" aria-controls="handbook-list" aria-pressed="false">
+      <List class="icon-list" width={18} height={18} aria-hidden="true" />
+      <LayoutRows class="icon-rows" width={18} height={18} aria-hidden="true" />
+      <span class="show-all-label">全部章节</span>
+    </button>
+  </div>
+  <nav class="stages" aria-label="按研发阶段选择章节">
+    {stages.map((group, index) => {
+      const Icon = stageIcons[index];
+      return (
+        <a
+          class="stage"
+          href={`#chapter-${group.start}`}
+          data-stage-id={group.id}
+          data-stage-start={group.start}
+          aria-current={index === 0 ? 'step' : undefined}
+          aria-controls={`stage-${group.id}`}
+        >
+          <span class="stage-icon"><Icon width={27} height={27} stroke-width={1.75} aria-hidden="true" /></span>
+          <span><strong>{group.title}</strong><small>第{Number(group.start)}–{Number(group.end)}章</small></span>
+        </a>
+      );
+    })}
+  </nav>
+  <div id="handbook-list" aria-live="polite">
+    {stages.map((group, index) => (
+      <section id={`stage-${group.id}`} class={index === 0 ? 'chapter-set' : 'chapter-set inactive'}>
+        <h3 class="sr-only">{group.title}</h3>
+        <div class="chapter-list">
+          {group.items.map((chapter) => (
+            <a class="chapter-row" href={`/acdl/chapters/${chapter.id}/`} id={`chapter-${chapter.id}`}>
+              <span class="chapter-index" aria-label={chapter.label}>{chapter.id}</span>
+              <span class="chapter-copy"><strong>{chapter.title}</strong><span>{chapter.summary}</span></span>
+              <ChevronRight width={18} height={18} aria-hidden="true" />
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+</section>
+<section class="appendix" id="appendix" aria-labelledby="appendix-title">
+  <h2 id="appendix-title">附录速查</h2>
+  <div class="chapter-list">
+    {appendix!.items.map((chapter) => (
+      <a class="chapter-row" href={`/acdl/chapters/${chapter.id}/`} id={`chapter-${chapter.id}`}>
+        <span class="chapter-index" aria-label={chapter.label}>{chapter.label.slice(-1)}</span>
+        <span class="chapter-copy"><strong>{chapter.title}</strong><span>{chapter.summary}</span></span>
+        <ChevronRight width={18} height={18} aria-hidden="true" />
+      </a>
+    ))}
+  </div>
+</section>
+
+<script>
+  const guide = document.getElementById('chapters');
+  const showAllBtn = guide?.querySelector<HTMLButtonElement>('.show-all');
+  const showAllLabel = showAllBtn?.querySelector<HTMLElement>('.show-all-label');
+  const stageLinks = Array.from(guide?.querySelectorAll<HTMLAnchorElement>('.stage') ?? []);
+  const sets = Array.from(guide?.querySelectorAll<HTMLElement>('.chapter-set') ?? []);
+  const listEl = document.getElementById('handbook-list');
+
+  let activeStageId = stageLinks[0]?.dataset.stageId ?? '01';
+  let showAll = false;
+
+  function applyState() {
+    if (showAllBtn) showAllBtn.setAttribute('aria-pressed', String(showAll));
+    if (showAllLabel) showAllLabel.textContent = showAll ? '按阶段阅读' : '全部章节';
+    for (const link of stageLinks) {
+      if (!showAll && link.dataset.stageId === activeStageId) {
+        link.setAttribute('aria-current', 'step');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    }
+    for (const section of sets) {
+      const isVisible = showAll || section.id === `stage-${activeStageId}`;
+      section.classList.toggle('inactive', !isVisible);
+      const heading = section.querySelector('h3');
+      if (heading) heading.className = showAll ? 'stage-heading' : 'sr-only';
+    }
+  }
+
+  function showChapters(stageId: string, expand: boolean) {
+    activeStageId = stageId;
+    showAll = expand;
+    applyState();
+    const targetLink = stageLinks.find((link) => link.dataset.stageId === stageId);
+    const start = targetLink?.dataset.stageStart ?? '01';
+    window.history.replaceState(null, '', expand ? '#handbook-list' : `#chapter-${start}`);
+    if (listEl && listEl.getBoundingClientRect().top > window.innerHeight - 150) {
+      guide?.scrollIntoView();
+    }
+  }
+
+  showAllBtn?.addEventListener('click', () => {
+    showChapters(activeStageId, !showAll);
+  });
+
+  for (const link of stageLinks) {
+    link.addEventListener('click', (event) => {
+      if (event.metaKey || event.altKey || event.shiftKey || event.ctrlKey) return;
+      event.preventDefault();
+      showChapters(link.dataset.stageId ?? '01', false);
+    });
+  }
+
+  function revealChapter() {
+    const id = window.location.hash.slice(1);
+    if (!id) return;
+    if (id === 'handbook-list') {
+      showAll = true;
+      applyState();
+      requestAnimationFrame(() => guide?.scrollIntoView());
+      return;
+    }
+    const matchingSection = sets.find((section) => section.querySelector(`#${CSS.escape(id)}`));
+    if (!matchingSection) return;
+    activeStageId = matchingSection.id.replace(/^stage-/, '');
+    showAll = false;
+    applyState();
+    requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
+  }
+
+  revealChapter();
+  window.addEventListener('hashchange', revealChapter);
+</script>

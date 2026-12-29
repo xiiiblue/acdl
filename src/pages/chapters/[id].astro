@@ -1,0 +1,196 @@
+---
+import { getCollection } from 'astro:content';
+import List from '@tabler/icons/outline/list.svg';
+import AlignLeft from '@tabler/icons/outline/align-left.svg';
+import ChevronDown from '@tabler/icons/outline/chevron-down.svg';
+import Layout from '../../layouts/Layout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import { chapters, groups, headingId } from '../../data/chapters.mjs';
+import { getMarkdownHeadings, readChapter, transformChapterHtml } from '../../data/handbook.mjs';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('chapters');
+  return chapters.map((chapter, index) => {
+    const entry = entries.find((item) => item.filePath?.endsWith(`/${chapter.file}`) || item.filePath === chapter.file);
+    if (!entry) throw new Error(`Missing chapter entry for ${chapter.file}`);
+    return {
+      params: { id: chapter.id },
+      props: {
+        chapter,
+        entry,
+        previous: chapters[index - 1] ?? null,
+        next: chapters[index + 1] ?? null,
+      },
+    };
+  });
+}
+
+const { chapter, entry, previous, next } = Astro.props;
+const html = transformChapterHtml(entry.rendered?.html ?? '');
+const markdown = readChapter(chapter.file);
+const toc = getMarkdownHeadings(markdown)
+  .filter(({ level }) => level === 2)
+  .map(({ title }) => ({ title, id: headingId(title) }));
+---
+<Layout
+  title={`${chapter.title}｜ACDL`}
+  description={chapter.summary}
+  ogTitle={`${chapter.title}｜ACDL`}
+  ogDescription={chapter.summary}
+  withOgImage={false}
+>
+  <div class="reader-shell" data-chapter-id={chapter.id}>
+    <div class="reading-progress" aria-hidden="true"><span id="reading-progress-bar"></span></div>
+    <SiteHeader reader={true} />
+    <div class="reader-layout site-container">
+      <div class="chapter-navigation" id="chapter-navigation">
+        <div class="reading-tools">
+          <button type="button" data-drawer="chapters" aria-expanded="false" aria-controls="reader-chapters">
+            <List width={17} height={17} aria-hidden="true" />章节目录<ChevronDown width={13} height={13} aria-hidden="true" />
+          </button>
+          <button type="button" data-drawer="toc" aria-expanded="false" aria-controls="reader-toc">
+            <AlignLeft width={17} height={17} aria-hidden="true" />本章目录<ChevronDown width={13} height={13} aria-hidden="true" />
+          </button>
+        </div>
+        <nav id="reader-chapters" aria-label="章节导航">
+          {groups.map((group) => (
+            <div>
+              <p>{group.title}</p>
+              {group.items.map((item) => (
+                <a href={`/acdl/chapters/${item.id}/`} aria-current={item.id === chapter.id ? 'page' : undefined}>
+                  <span>{group.id === 'A' ? item.label.slice(-1) : item.id}</span>{item.title}
+                </a>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <nav id="reader-toc" aria-label="本章目录">
+          <p>本章目录</p>
+          {toc.map((item) => (
+            <a href={`#${item.id}`}>{item.title}</a>
+          ))}
+        </nav>
+      </div>
+      <main class="reader-main" id="main-content">
+        <div class="chapter-topline">
+          <div class="chapter-kicker"><a href="/acdl/#chapters">手册目录</a><span>/</span>{chapter.label}</div>
+          <span class="chapter-position">{chapter.id} / {chapters.length}</span>
+        </div>
+        <h1 class="chapter-title">{chapter.title}</h1>
+        <p class="chapter-summary">{chapter.summary}</p>
+        <article class="markdown-body" set:html={html} />
+        <nav class="page-nav" aria-label="前后章节">
+          {previous ? (
+            <a href={`/acdl/chapters/${previous.id}/`}><span>上一篇</span><strong>{previous.title}</strong></a>
+          ) : (
+            <span />
+          )}
+          {next ? (
+            <a href={`/acdl/chapters/${next.id}/`} class="next"><span>下一篇</span><strong>{next.title}</strong></a>
+          ) : (
+            <a href="/acdl/" class="next"><span>阅读完成</span><strong>返回首页</strong></a>
+          )}
+        </nav>
+      </main>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  const shell = document.querySelector<HTMLElement>('.reader-shell');
+  const currentId = shell?.dataset.chapterId;
+  if (currentId) {
+    try {
+      localStorage.setItem('acdl-chapter', currentId);
+    } catch {
+      /* 关闭本地存储时仍可正常阅读。 */
+    }
+  }
+
+  // 阅读进度条
+  const bar = document.getElementById('reading-progress-bar');
+  function updateProgress() {
+    if (!bar) return;
+    const maximum = document.documentElement.scrollHeight - window.innerHeight;
+    const ratio = maximum > 0 ? Math.min(1, Math.max(0, window.scrollY / maximum)) : 0;
+    bar.style.transform = `scaleX(${ratio})`;
+  }
+  updateProgress();
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  window.addEventListener('resize', updateProgress);
+
+  // 左侧目录自动滚动当前章节入视口
+  const menu = document.getElementById('chapter-navigation');
+  const chaptersNav = document.getElementById('reader-chapters');
+  const tocNav = document.getElementById('reader-toc');
+  const currentLink = chaptersNav?.querySelector<HTMLElement>('[aria-current="page"]');
+  if (chaptersNav && currentLink && typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(() => {
+      if (!chaptersNav.clientHeight) return;
+      const top = currentLink.offsetTop - chaptersNav.scrollTop;
+      if (top < 0 || top + currentLink.offsetHeight > chaptersNav.clientHeight) {
+        chaptersNav.scrollTop = currentLink.offsetTop - chaptersNav.clientHeight / 2;
+      }
+    });
+    observer.observe(chaptersNav);
+  }
+
+  // 右侧本章目录滚动高亮
+  const tocLinks = Array.from(tocNav?.querySelectorAll<HTMLAnchorElement>('a[href^="#"]') ?? []);
+  const headings = tocLinks.map((link) => document.getElementById(decodeURIComponent(link.getAttribute('href')!.slice(1))));
+  function updateToc() {
+    let activeId = '';
+    for (const heading of headings) {
+      if (!heading || heading.getBoundingClientRect().top > 160) break;
+      activeId = heading.id;
+    }
+    for (const link of tocLinks) {
+      const id = decodeURIComponent(link.getAttribute('href')!.slice(1));
+      if (id === activeId) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    }
+  }
+  updateToc();
+  window.addEventListener('scroll', updateToc, { passive: true });
+  window.addEventListener('resize', updateToc);
+
+  // 移动端双目录抽屉
+  const buttons = Array.from(menu?.querySelectorAll<HTMLButtonElement>('[data-drawer]') ?? []);
+  let openDrawer: 'chapters' | 'toc' | null = null;
+
+  function setDrawer(next: 'chapters' | 'toc' | null) {
+    openDrawer = next;
+    for (const btn of buttons) {
+      btn.setAttribute('aria-expanded', String(btn.dataset.drawer === next));
+    }
+    chaptersNav?.classList.toggle('is-open', next === 'chapters');
+    tocNav?.classList.toggle('is-open', next === 'toc');
+  }
+
+  for (const btn of buttons) {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.drawer as 'chapters' | 'toc';
+      setDrawer(openDrawer === target ? null : target);
+    });
+  }
+
+  menu?.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('nav a')) setDrawer(null);
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (openDrawer && menu && !menu.contains(event.target as Node)) setDrawer(null);
+  });
+
+  document.addEventListener('focusin', (event) => {
+    if (openDrawer && menu && !menu.contains(event.target as Node)) setDrawer(null);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && openDrawer) {
+      const activeBtn = menu?.querySelector<HTMLButtonElement>('[aria-expanded="true"]');
+      setDrawer(null);
+      activeBtn?.focus();
+    }
+  });
+</script>

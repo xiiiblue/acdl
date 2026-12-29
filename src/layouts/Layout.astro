@@ -1,0 +1,52 @@
+---
+import '../styles/site.css';
+import SiteFooter from '../components/SiteFooter.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  withOgImage?: boolean;
+}
+
+const {
+  title = 'ACDL｜Agent协同研发体系',
+  description = '和Agent一起，从需求到交付。用12章手册和3篇附录学会分工、验证和交接。',
+  ogTitle = 'ACDL｜Agent协同研发体系',
+  ogDescription = '从需求、设计、并行开发到验证和正式版本，系统理解ACDL。',
+  withOgImage = false,
+} = Astro.props;
+---
+<!doctype html>
+<html lang="zh-CN" data-scroll-behavior="smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/acdl/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={ogDescription} />
+    {withOgImage && <meta property="og:image" content="https://www.bluexiii.com/acdl/og.png" />}
+    <meta name="twitter:card" content={withOgImage ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={ogTitle} />
+    <meta name="twitter:description" content={ogDescription} />
+    {withOgImage && <meta name="twitter:image" content="https://www.bluexiii.com/acdl/og.png" />}
+    <script is:inline>
+      (function () {
+        try {
+          var t = localStorage.getItem('acdl-theme');
+          document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">跳到主要内容</a>
+    <slot />
+    <SiteFooter />
+    <script is:inline defer src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" referrerpolicy="no-referrer-when-downgrade"></script>
+    <script is:inline defer type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"c1eb9e467bf94854a861cd5b98f19230"}'></script>
+  </body>
+</html>

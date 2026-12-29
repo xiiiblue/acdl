@@ -1,0 +1,76 @@
+---
+import Sparkles from '@tabler/icons/filled/sparkles.svg';
+import ArrowRight from '@tabler/icons/outline/arrow-right.svg';
+import Book from '@tabler/icons/outline/book.svg';
+import Plus from '@tabler/icons/outline/plus.svg';
+import Layout from '../layouts/Layout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import ReadingGuide from '../components/ReadingGuide.astro';
+import { findChapter, tasks } from '../data/chapters.mjs';
+---
+<Layout withOgImage={true}>
+  <SiteHeader />
+  <main id="main-content">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-inner site-container">
+        <div class="hero-text">
+          <p class="eyebrow"><Sparkles width={17} height={17} aria-hidden="true" />开源研发手册<span>12章正文 · 3篇附录</span></p>
+          <h1 id="hero-title">和<span lang="en">Agent</span>一起<br /><span class="headline-accent">从需求到交付</span></h1>
+          <p class="intro">ACDL是一套人与AI协作的软件研发方法。<br />你决定目标与边界，Agent负责实现和验证。</p>
+          <div class="hero-actions">
+            <a class="primary" id="resume-reading" href="/acdl/chapters/01/">开始阅读<ArrowRight width={19} height={19} stroke-width={2.2} aria-hidden="true" /></a>
+            <a class="secondary" href="/acdl/chapters/04/"><Book width={20} height={20} aria-hidden="true" />看完整案例</a>
+          </div>
+        </div>
+        <img class="hero-art" src="/acdl/loop.webp" alt="" width="1536" height="1024" fetchpriority="high" />
+      </div>
+    </section>
+    <div class="site-container handbook">
+      <ReadingGuide />
+      <section class="tasks" id="tasks" aria-labelledby="tasks-title">
+        <div>
+          <h2 id="tasks-title">按任务查阅</h2>
+          <a href="/acdl/chapters/12/">查看流程选择指南<ArrowRight width={16} height={16} aria-hidden="true" /></a>
+        </div>
+        <div>
+          {tasks.map((task) => {
+            const chapter = findChapter(task.chapter)!;
+            return (
+              <details name="task">
+                <summary>{task.title}<Plus width={21} height={21} aria-hidden="true" /></summary>
+                <p>{task.detail}</p>
+                <a href={`/acdl/chapters/${chapter.id}/#${task.section}`}>{chapter.label} · {chapter.title}<ArrowRight width={16} height={16} aria-hidden="true" /></a>
+              </details>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  </main>
+</Layout>
+
+<script>
+  import { findChapter } from '../data/chapters.mjs';
+
+  const cta = document.getElementById('resume-reading') as HTMLAnchorElement | null;
+  function syncResume() {
+    if (!cta) return;
+    let last: string | null = null;
+    try {
+      last = localStorage.getItem('acdl-chapter');
+    } catch {
+      last = null;
+    }
+    const chapter = last ? findChapter(last) : null;
+    const resume = chapter && chapter.id !== '04' && chapter.id !== '01' ? chapter : null;
+    cta.href = `/acdl/chapters/${resume?.id ?? '01'}/`;
+    if (resume) cta.title = resume.title;
+    else cta.removeAttribute('title');
+    if (cta.firstChild && cta.firstChild.nodeType === Node.TEXT_NODE) {
+      cta.firstChild.textContent = resume ? `续读${resume.label}` : '开始阅读';
+    }
+  }
+  syncResume();
+  window.addEventListener('storage', syncResume);
+  window.addEventListener('pageshow', syncResume);
+</script>

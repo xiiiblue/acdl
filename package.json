@@ -2,39 +2,19 @@
   "name": "hive-acdl-site",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=24.18.0"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "test": "npm run build && node --test tests/rendered-html.test.mjs",
-    "lint": "eslint . --ignore-pattern out --ignore-pattern .next"
+    "dev": "astro dev --host 127.0.0.1",
+    "build": "astro build",
+    "preview": "astro preview --host 127.0.0.1",
+    "test": "npm run build && node --test tests/site.test.mjs"
   },
   "dependencies": {
-    "@phosphor-icons/react": "^2.1.10",
-    "next": "^16.5.3",
-    "react": "19.2.9",
-    "react-dom": "19.2.9",
-    "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1"
+    "@tabler/icons": "3.57.0",
+    "astro": "7.5.3"
   },
-  "devDependencies": {
-    "@eslint/js": "9.39.4",
-    "@next/eslint-plugin-next": "16.5.3",
-    "@tailwindcss/postcss": "4.2.1",
-    "@types/node": "22.19.19",
-    "@types/react": "19.2.14",
-    "@types/react-dom": "19.2.3",
-    "eslint": "9.39.4",
-    "eslint-plugin-jsx-a11y": "6.10.2",
-    "eslint-plugin-react": "7.37.5",
-    "eslint-plugin-react-hooks": "7.1.1",
-    "globals": "16.4.0",
-    "tailwindcss": "4.2.1",
-    "typescript": "5.9.3",
-    "typescript-eslint": "8.77.0"
-  },
-  "type": "module",
   "license": "Apache-2.0"
 }
