@@ -8,10 +8,13 @@ const contentDirectory = join(process.cwd(), 'content');
 
 export function normalizeMarkdown(source) {
   let markdown = source.replace(/^> (文档状态|上一篇|下一篇)：.*\n(?:>\s*\n)?/gm, '');
-  markdown = markdown.replace(/\[([^\]]+)\]\(([^)]+\.md)\)/g, (match, label, target) => {
-    const file = decodeURIComponent(target.split('/').pop() ?? '');
+  markdown = markdown.replace(/\[([^\]]+)\]\(([^)]+\.md(?:#[^)]+)?)\)/g, (match, label, target) => {
+    const [pathPart, hashPart] = target.split('#');
+    const file = decodeURIComponent(pathPart.split('/').pop() ?? '');
     const chapter = chapters.find((item) => item.file === file);
-    return chapter ? `[${label}](/acdl/chapters/${chapter.id}/)` : `**${label}**`;
+    if (!chapter) return `**${label}**`;
+    const anchor = hashPart ? `#${headingId(decodeURIComponent(hashPart))}` : '';
+    return `[${label}](/acdl/chapters/${chapter.id}/${anchor})`;
   });
   return markdown;
 }
@@ -93,16 +96,22 @@ export function transformChapterHtml(rawHtml) {
     return `<${tag} id="${headingId(plain)}">${inner}</${tag}>`;
   });
 
-  // 站内章节 .md 链接转为 /acdl/chapters/XX/，其它链接降级为纯文本或加粗
+  // 站内章节 .md 链接（含可选锚点）转为 /acdl/chapters/XX/，仅放行开源仓库白名单外链，其它降级为纯文本
   html = html.replace(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_, rawHref, inner) => {
     const href = decodeHtmlEntities(rawHref);
-    if (/\.md$/i.test(href)) {
-      const file = decodeURIComponent(href.split('/').pop() ?? '');
+    if (/\.md(?:#.*)?$/i.test(href)) {
+      const [pathPart, hashPart] = href.split('#');
+      const file = decodeURIComponent(pathPart.split('/').pop() ?? '');
       const target = chapters.find((item) => item.file === file);
-      return target ? `<a href="/acdl/chapters/${target.id}/">${inner}</a>` : `<strong>${inner}</strong>`;
+      if (!target) return `<strong>${inner}</strong>`;
+      const anchor = hashPart ? `#${headingId(decodeURIComponent(hashPart))}` : '';
+      return `<a href="/acdl/chapters/${target.id}/${anchor}">${inner}</a>`;
     }
     if (href.startsWith('/acdl/chapters/')) {
       return `<a href="${rawHref}">${inner}</a>`;
+    }
+    if (/^https:\/\/github\.com\/xiiiblue\/hive-acdl(?:\/.*)?$/i.test(href)) {
+      return `<a href="${rawHref}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
     }
     return `<span>${inner}</span>`;
   });

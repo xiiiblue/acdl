@@ -3,6 +3,8 @@ import Sparkles from '@tabler/icons/filled/sparkles.svg';
 import ArrowRight from '@tabler/icons/outline/arrow-right.svg';
 import Book from '@tabler/icons/outline/book.svg';
 import Plus from '@tabler/icons/outline/plus.svg';
+import Terminal from '@tabler/icons/outline/terminal-2.svg';
+import ArrowUpRight from '@tabler/icons/outline/arrow-up-right.svg';
 import Layout from '../layouts/Layout.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import ReadingGuide from '../components/ReadingGuide.astro';
@@ -45,6 +47,21 @@ import { findChapter, tasks } from '../data/chapters.mjs';
           })}
         </div>
       </section>
+      <section class="starter-strip" aria-labelledby="starter-title">
+        <div class="starter-copy">
+          <p class="starter-kicker"><Terminal width={16} height={16} aria-hidden="true" />开源规范与本地模板 · Apache-2.0</p>
+          <h2 id="starter-title">五分钟在本地跑通一套ACDL示例</h2>
+          <p>配套开源项目 <code>hive-acdl</code> 提供零第三方依赖的通用规范、文档模板与检查脚本。跑一遍 <code>npm run demo</code>，即可在临时目录生成“需求→设计要求→代码→测试→追踪视图”完整链路。</p>
+        </div>
+        <div class="starter-box">
+          <pre><code>git clone https://github.com/xiiiblue/hive-acdl.git
+cd hive-acdl && npm run demo</code></pre>
+          <div class="starter-actions">
+            <button type="button" class="copy-starter" id="copy-starter-cmd">复制命令</button>
+            <a href="https://github.com/xiiiblue/hive-acdl" target="_blank" rel="noopener noreferrer">前往 hive-acdl 仓库<ArrowUpRight width={15} height={15} aria-hidden="true" /></a>
+          </div>
+        </div>
+      </section>
     </div>
   </main>
 </Layout>
@@ -73,4 +90,42 @@ import { findChapter, tasks } from '../data/chapters.mjs';
   syncResume();
   window.addEventListener('storage', syncResume);
   window.addEventListener('pageshow', syncResume);
+
+  const starterBtn = document.getElementById('copy-starter-cmd') as HTMLButtonElement | null;
+  const starterCmd = 'git clone https://github.com/xiiiblue/hive-acdl.git\ncd hive-acdl && npm run demo';
+  let starterTimer: number | undefined;
+  starterBtn?.addEventListener('click', async () => {
+    try {
+      let copied = false;
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(starterCmd);
+          copied = true;
+        } catch {
+          copied = false;
+        }
+      }
+      if (!copied) {
+        const helper = document.createElement('textarea');
+        helper.value = starterCmd;
+        helper.setAttribute('readonly', '');
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.append(helper);
+        helper.select();
+        copied = document.execCommand('copy');
+        helper.remove();
+      }
+      if (!copied) throw new Error('copy failed');
+      starterBtn.textContent = '已复制命令';
+      starterBtn.dataset.copied = 'true';
+      window.clearTimeout(starterTimer);
+      starterTimer = window.setTimeout(() => {
+        starterBtn.textContent = '复制命令';
+        delete starterBtn.dataset.copied;
+      }, 1800);
+    } catch {
+      starterBtn.textContent = '复制失败';
+    }
+  });
 </script>

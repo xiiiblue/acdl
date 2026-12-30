@@ -29,8 +29,7 @@ const { chapter, entry, previous, next } = Astro.props;
 const html = transformChapterHtml(entry.rendered?.html ?? '');
 const markdown = readChapter(chapter.file);
 const toc = getMarkdownHeadings(markdown)
-  .filter(({ level }) => level === 2)
-  .map(({ title }) => ({ title, id: headingId(title) }));
+  .map(({ level, title }) => ({ level, title, id: headingId(title) }));
 ---
 <Layout
   title={`${chapter.title}｜ACDL`}
@@ -67,7 +66,7 @@ const toc = getMarkdownHeadings(markdown)
         <nav id="reader-toc" aria-label="本章目录">
           <p>本章目录</p>
           {toc.map((item) => (
-            <a href={`#${item.id}`}>{item.title}</a>
+            <a href={`#${item.id}`} class={item.level === 3 ? 'toc-sub' : undefined}>{item.title}</a>
           ))}
         </nav>
       </div>
@@ -193,4 +192,62 @@ const toc = getMarkdownHeadings(markdown)
       activeBtn?.focus();
     }
   });
+
+  // 为正文代码块挂载轻量复制按钮
+  async function copyText(text: string) {
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        /* 剪贴板权限受限时降级为选区复制 */
+      }
+    }
+    const helper = document.createElement('textarea');
+    helper.value = text;
+    helper.setAttribute('readonly', '');
+    helper.style.position = 'fixed';
+    helper.style.opacity = '0';
+    document.body.append(helper);
+    helper.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } finally {
+      helper.remove();
+    }
+    if (!ok) throw new Error('copy failed');
+    return true;
+  }
+
+  for (const pre of Array.from(document.querySelectorAll<HTMLPreElement>('.markdown-body pre'))) {
+    if (pre.parentElement?.classList.contains('code-block')) continue;
+    const wrap = document.createElement('div');
+    wrap.className = 'code-block';
+    pre.parentNode?.insertBefore(wrap, pre);
+    wrap.append(pre);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-code';
+    btn.textContent = '复制';
+    btn.setAttribute('aria-label', '复制代码内容');
+    let timer: number | undefined;
+    btn.addEventListener('click', async () => {
+      const content = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+      try {
+        await copyText(content.trimEnd());
+        btn.textContent = '已复制';
+        btn.dataset.copied = 'true';
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          btn.textContent = '复制';
+          delete btn.dataset.copied;
+        }, 1800);
+      } catch {
+        btn.textContent = '复制失败';
+      }
+    });
+    wrap.append(btn);
+  }
 </script>

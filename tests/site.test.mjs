@@ -171,3 +171,32 @@ test('主图保留WebP透明通道，阅读路线不再使用白底插图', asyn
   const nav = html.match(/<nav class="stages".*?<\/nav>/s)?.[0];
   assert.ok(nav && !nav.includes('<img'));
 });
+
+test('公开脱敏、长章速览、三级目录与开源模板入口均已就绪', async () => {
+  const home = await readRoute();
+  assert.match(home, /五分钟在本地跑通一套ACDL示例/);
+  assert.match(home, /id="copy-starter-cmd"/);
+  assert.match(home, /https:\/\/github\.com\/xiiiblue\/hive-acdl/);
+
+  const forbidden = /\b(?:Orca|Hermes|QueenBee|51\.8|70\.16|50\.213|33\.203)\b|xiiiblue\/hive-os|PRD\/CAP\/ARC|~\/code\/|main_baseline\.py/;
+  for (let i = 1; i <= 15; i += 1) {
+    const id = String(i).padStart(2, '0');
+    const html = await readRoute(`chapters/${id}/index.html`);
+    assert.doesNotMatch(html, forbidden, `第${id}章不应包含未脱敏内部信息或旧设计缩写`);
+  }
+
+  for (const id of ['02', '03', '05', '06', '08', '09', '10']) {
+    const html = await readRoute(`chapters/${id}/index.html`);
+    assert.match(html, /本章1分钟速览/, `第${id}章应提供本章1分钟速览`);
+  }
+
+  const ch04 = await readRoute('chapters/04/index.html');
+  const ch04Toc = ch04.match(/<nav id="reader-toc"[\s\S]*?<\/nav>/)?.[0] ?? '';
+  assert.equal((ch04Toc.match(/<a\s/g) ?? []).length, 4, '第4章本章目录应列出4个完整步骤');
+
+  const ch14 = await readRoute('chapters/14/index.html');
+  const ch14Toc = ch14.match(/<nav id="reader-toc"[\s\S]*?<\/nav>/)?.[0] ?? '';
+  assert.match(ch14Toc, /class="toc-sub"[^>]*>BUG命令|BUG命令<\/a>/);
+  assert.match(ch14Toc, /验证和发布前检查命令/);
+  assert.match(ch14, /href="https:\/\/github\.com\/xiiiblue\/hive-acdl"[^>]*target="_blank"/);
+});
