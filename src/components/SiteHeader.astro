@@ -2,6 +2,7 @@
 import Menu from '@tabler/icons/outline/menu-2.svg';
 import Close from '@tabler/icons/outline/x.svg';
 import Github from '@tabler/icons/filled/brand-github.svg';
+import External from '@tabler/icons/outline/arrow-up-right.svg';
 import Moon from '@tabler/icons/outline/moon.svg';
 import Sun from '@tabler/icons/outline/sun.svg';
 import Brand from './Brand.astro';
@@ -18,34 +19,34 @@ const prefix = reader ? '/acdl/' : '';
   <div class="site-container header-inner">
     <Brand />
     <nav class="header-nav" aria-label="主导航">
-      <button type="button" class="icon-button menu-toggle" aria-label="展开导航" aria-controls="menu-links" aria-expanded="false">
-        <Menu class="menu-icon-open" width={23} height={23} aria-hidden="true" />
-        <Close class="menu-icon-close" width={22} height={22} aria-hidden="true" />
-      </button>
       <div id="menu-links">
         <a href={`${prefix}#chapters`}>手册目录</a>
         <a href={`${prefix}#tasks`}>按任务查阅</a>
+        <a href="/acdl/chapters/04/">完整案例</a>
         <a href={`${prefix}#appendix`}>附录速查</a>
-        <a href="https://github.com/xiiiblue/hive-acdl" target="_blank" rel="noopener noreferrer" class="mobile-repo">GitHub</a>
       </div>
     </nav>
     <div class="header-tools">
-      <SiteSearch />
-      <a class="icon-button github" href="https://github.com/xiiiblue/hive-acdl" target="_blank" rel="noopener noreferrer" aria-label="在GitHub查看ACDL项目" title="GitHub">
-        <Github width={22} height={22} aria-hidden="true" />
+      <a class="github" href="https://github.com/xiiiblue/hive-acdl" target="_blank" rel="noopener noreferrer" aria-label="在GitHub查看ACDL项目" title="GitHub">
+        <Github width={19} height={19} aria-hidden="true" /><span>GitHub</span><External width={15} height={15} aria-hidden="true" />
       </a>
+      <SiteSearch />
       <button class="icon-button theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗主题">
-        <Moon class="theme-icon-light" width={20} height={20} aria-hidden="true" />
-        <Sun class="theme-icon-dark" width={20} height={20} aria-hidden="true" />
+        <Moon class="theme-icon-light" width={19} height={19} aria-hidden="true" />
+        <Sun class="theme-icon-dark" width={19} height={19} aria-hidden="true" />
+      </button>
+      <button type="button" class="icon-button menu-toggle" aria-label="展开导航" aria-controls="menu-links" aria-expanded="false">
+        <Menu class="menu-icon-open" width={20} height={20} aria-hidden="true" />
+        <Close class="menu-icon-close" width={20} height={20} aria-hidden="true" />
       </button>
     </div>
   </div>
 </header>
 
 <script>
-  const nav = document.querySelector<HTMLElement>('.header-nav');
-  const toggle = nav?.querySelector<HTMLButtonElement>('.menu-toggle');
-  const links = nav?.querySelector<HTMLElement>('#menu-links');
+  const header = document.querySelector<HTMLElement>('.site-header');
+  const toggle = document.querySelector<HTMLButtonElement>('.menu-toggle');
+  const links = document.querySelector<HTMLElement>('#menu-links');
 
   function setMenuOpen(open: boolean) {
     if (!toggle || !links) return;
@@ -63,13 +64,13 @@ const prefix = reader ? '/acdl/' : '';
   });
 
   document.addEventListener('pointerdown', (event) => {
-    if (toggle?.getAttribute('aria-expanded') === 'true' && nav && !nav.contains(event.target as Node)) {
+    if (toggle?.getAttribute('aria-expanded') === 'true' && header && !header.contains(event.target as Node)) {
       setMenuOpen(false);
     }
   });
 
   document.addEventListener('focusin', (event) => {
-    if (toggle?.getAttribute('aria-expanded') === 'true' && nav && !nav.contains(event.target as Node)) {
+    if (toggle?.getAttribute('aria-expanded') === 'true' && header && !header.contains(event.target as Node)) {
       setMenuOpen(false);
     }
   });
